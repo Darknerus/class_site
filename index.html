@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новый год нашего класса</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#210b10;
+ color:#fff1e5;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(120deg,#8c101e,#c52535,#74101d);
+ padding:35px 20px;
+ text-align:center;
+ border-bottom:3px solid #e9bd68;
+}
+header h1{font-size:clamp(28px,6vw,48px);margin:10px}
+header p{color:#ffe0b0}
+nav{
+ display:flex;justify-content:center;flex-wrap:wrap;
+ gap:8px;padding:15px;background:#350e16;
+ position:sticky;top:0;z-index:5;
+}
+button{
+ cursor:pointer;border:1px solid #a93c43;
+ background:#641622;color:white;
+ padding:11px 17px;border-radius:9px;
+}
+button:hover{background:#a92334}
+main{max-width:950px;margin:auto;padding:20px}
+.page{display:none}
+.page.active{display:block}
+.card{
+ background:#3a111b;border:1px solid #79303b;
+ border-radius:15px;padding:20px;margin:15px 0;
+ box-shadow:0 5px 20px #0005;
+}
+h2{color:#ffcb83}
+.hero{text-align:center;padding:35px 10px}
+.hero h2{font-size:32px}
+#timer{font-size:27px;color:#ffd27f;font-weight:bold}
+input,textarea{
+ width:100%;padding:13px;margin:7px 0;
+ background:#210c12;border:1px solid #9a414a;
+ border-radius:8px;color:white;
+}
+textarea{resize:vertical;min-height:75px}
+.message{
+ background:#521722;padding:12px;
+ border-radius:10px;margin:10px 0;
+ overflow-wrap:anywhere;
+}
+.message small{color:#eab8a7}
+.message p{margin-bottom:0}
+.danger{background:#a51d2d}
+.muted{color:#cbaeb0}
+footer{text-align:center;padding:30px;color:#cda8a8}
+.snow{
+ position:fixed;top:-15px;color:white;
+ pointer-events:none;z-index:10;
+ animation:fall linear forwards;
+}
+@keyframes fall{to{transform:translateY(110vh)}}
+.admin-row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div style="font-size:38px">🎄 ✨ 🎄</div>
+ <h1>НОВЫЙ ГОД НАШЕГО КЛАССА</h1>
+ <p>Здесь начинается зимнее настроение!</p>
+</header>
+
+<nav>
+ <button onclick="showPage('home')">Главная</button>
+ <button onclick="showPage('news')">Новости</button>
+ <button onclick="showPage('schedule')">Расписание</button>
+ <button onclick="showPage('chat')">Общий чат</button>
+ <button onclick="showPage('admin')">Админка</button>
+</nav>
+
+<main>
+
+<section id="home" class="page active">
+ <div class="card hero">
+  <h2>С Новым годом!</h2>
+  <p>До 2027 года осталось:</p>
+  <div id="timer">Загрузка...</div>
+  <p>Пусть этот год будет незабываемым!</p>
+  <div style="font-size:55px">🎅 🎁 ❄️</div>
+ </div>
+ <div class="card">
+  <h2>Добро пожаловать!</h2>
+  <p>Это новогодний портал нашего класса.</p>
+  <p>Общайся, следи за новостями и участвуй в мероприятиях!</p>
+ </div>
+</section>
+
+<section id="news" class="page">
+ <h2>Новости класса</h2>
+ <div id="newsList"></div>
+ <p class="muted">Новости публикуются администратором на этом устройстве.</p>
+</section>
+
+<section id="schedule" class="page">
+ <h2>Новогоднее расписание</h2>
+ <div class="card">
+  <h3>🎄 Новогодние мероприятия</h3>
+  <p>Здесь будет расписание праздника.</p>
+  <p>Следите за обновлениями!</p>
+ </div>
+</section>
+
+<section id="chat" class="page">
+ <h2>Общий чат</h2>
+ <div class="card">
+  <p>Придумай себе никнейм и присоединяйся!</p>
+  <input id="nickname" maxlength="20" placeholder="Твой никнейм">
+  <div id="messages">
+   <p class="muted">Подключение к чату...</p>
+  </div>
+  <textarea id="messageText" maxlength="500" placeholder="Напиши сообщение..."></textarea>
+  <button onclick="sendMessage()">Отправить</button>
+  <p class="muted">Не публикуй личные данные. Соблюдай правила общения.</p>
+ </div>
+</section>
+
+<section id="admin" class="page">
+ <h2>Панель администратора</h2>
+ <div class="card" id="adminLogin">
+  <p>Введи секретный код администратора:</p>
+  <input id="adminCode" type="password" placeholder="Секретный код">
+  <button onclick="loginAdmin()">Войти</button>
+  <p id="adminStatus"></p>
+ </div>
+
+ <div class="card" id="adminPanel" style="display:none">
+  <h3>Управление чатом</h3>
+  <button class="danger" onclick="loadAdminMessages()">Обновить сообщения</button>
+  <div id="adminMessages"></div>
+  <hr>
+  <h3>Добавить новость</h3>
+  <input id="newsTitle" placeholder="Заголовок новости">
+  <textarea id="newsText" placeholder="Текст новости"></textarea>
+  <button onclick="addNews()">Опубликовать</button>
+  <button onclick="logoutAdmin()">Выйти</button>
+ </div>
+</section>
+
+</main>
+
+<footer>
+ 🎄 Новогодний сайт нашего класса · 2026 🎄
+</footer>
+
+<script>
+const SUPABASE_URL = "https://rdigcbgjttkprycjvxxe.supabase.co";
+const SUPABASE_KEY = "sb_publishable_LVm3j1Frs41yl6XpCujtZw_RBxeFSzT";
+
+let db = null;
+let adminCode = "";
+let lastSent = 0;
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(id==='chat') loadMessages();
+ if(id==='admin' && adminCode) loadAdminMessages();
+}
+
+function countdown(){
+ const target = new Date('2027-01-01T00:00:00');
+ const diff = target-new Date();
+ if(diff<=0){document.getElementById('timer').textContent='С Новым годом!';return}
+ const d=Math.floor(diff/86400000);
+ const h=Math.floor(diff/3600000)%24;
+ const m=Math.floor(diff/60000)%60;
+ const s=Math.floor(diff/1000)%60;
+ document.getElementById('timer').textContent=
+ `${d} дн. ${h} ч. ${m} мин. ${s} сек.`;
+}
+setInterval(countdown,1000);countdown();
+
+function snow(){
+ const el=document.createElement('div');
+ el.className='snow';
+ el.textContent='❄';
+ el.style.left=Math.random()*100+'vw';
+ el.style.fontSize=(10+Math.random()*15)+'px';
+ const duration=5+Math.random()*7;
+ el.style.animationDuration=duration+'s';
+ document.body.appendChild(el);
+ setTimeout(()=>el.remove(),duration*1000);
+}
+setInterval(snow,250);
+
+function connect(){
+ if(!SUPABASE_URL.startsWith('https://') || !SUPABASE_KEY){
+  document.getElementById('messages').textContent='Сначала подключи Supabase в настройках файла.';
+  return;
+ }
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db.channel('class-chat')
+ .on('postgres_changes',
+ {event:'*',schema:'public',table:'messages'},
+ ()=>{loadMessages();if(adminCode)loadAdminMessages()})
+ .subscribe();
+ loadMessages();
+}
+
+async function loadMessages(){
+ if(!db)return;
+ const box=document.getElementById('messages');
+ const {data,error}=await db.from('messages')
+ .select('id,nickname,body,created_at')
+ .order('created_at',{ascending:true}).limit(100);
+ if(error){box.textContent='Ошибка загрузки чата';return}
+ box.innerHTML='';
+ data.forEach(m=>{
+  const div=document.createElement('div');
+  div.className='message';
+  const name=document.createElement('b');
+  name.textContent=m.nickname;
+  const time=document.createElement('small');
+  time.textContent=' · '+new Date(m.created_at).toLocaleString('ru-RU');
+  const body=document.createElement('p');
+  body.textContent=m.body;
+  div.append(name,time,body);
+  box.appendChild(div);
+ });
+ box.scrollTop=box.scrollHeight;
+}
+
+async function sendMessage(){
+ if(!db){alert('База данных не подключена');return}
+ const nickname=document.getElementById('nickname').value.trim();
+ const body=document.getElementById('messageText').value.trim();
+ if(!nickname||!body){alert('Заполни никнейм и сообщение');return}
+ if(Date.now()-lastSent<3000){alert('Подожди немного перед следующим сообщением');return}
+ if(/https?:\/\/|www\./i.test(body)){alert('Ссылки в чате запрещены');return}
+ const {error}=await db.from('messages').insert({
+  nickname:nickname,
+  body:body
+ });
+ if(error){alert('Не удалось отправить сообщение');return}
+ lastSent=Date.now();
+ document.getElementById('messageText').value='';
+ loadMessages();
+}
+
+async function loginAdmin(){
+ if(!db){alert('База не подключена');return}
+ const code=document.getElementById('adminCode').value;
+ const {data,error}=await db.rpc('verify_admin_code',{p_code:code});
+ if(error||data!==true){
+  document.getElementById('adminStatus').textContent='Неверный код';
+  return;
+ }
+ adminCode=code;
+ document.getElementById('adminLogin').style.display='none';
+ document.getElementById('adminPanel').style.display='block';
+ loadAdminMessages();
+}
+
+async function loadAdminMessages(){
+ if(!db||!adminCode)return;
+ const box=document.getElementById('adminMessages');
+ const {data,error}=await db.from('messages')
+ .select('id,nickname,body,created_at')
+ .order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Ошибка загрузки';return}
+ box.innerHTML='';
+ data.forEach(m=>{
+  const div=document.createElement('div');
+  div.className='message';
+  const info=document.createElement('p');
+  info.textContent=m.nickname+': '+m.body;
+  const btn=document.createElement('button');
+  btn.className='danger';
+  btn.textContent='Удалить';
+  btn.onclick=()=>deleteMessage(m.id);
+  div.append(info,btn);
+  box.appendChild(div);
+ });
+}
+
+async function deleteMessage(id){
+ if(!confirm('Удалить это сообщение?'))return;
+ const {error}=await db.rpc('delete_chat_message',{
+  p_id:id,p_code:adminCode
+ });
+ if(error){alert('Не удалось удалить сообщение');return}
+ loadMessages();
+ loadAdminMessages();
+}
+
+function logoutAdmin(){
+ adminCode='';
+ document.getElementById('adminCode').value='';
+ document.getElementById('adminLogin').style.display='block';
+ document.getElementById('adminPanel').style.display='none';
+}
+
+function getNews(){
+ try{return JSON.parse(localStorage.getItem('classNews')||'[]')}
+ catch{return []}
+}
+function renderNews(){
+ const box=document.getElementById('newsList');
+ box.innerHTML='';
+ getNews().forEach(n=>{
+  const card=document.createElement('div');
+  card.className='card';
+  const title=document.createElement('h3');
+  title.textContent=n.title;
+  const text=document.createElement('p');
+  text.textContent=n.text;
+  card.append(title,text);
+  box.append(card);
+ });
+}
+function addNews(){
+ if(!adminCode)return;
+ const title=document.getElementById('newsTitle').value.trim();
+ const text=document.getElementById('newsText').value.trim();
+ if(!title||!text){alert('Заполни оба поля');return}
+ const news=getNews();
+ news.unshift({title,text});
+ localStorage.setItem('classNews',JSON.stringify(news));
+ document.getElementById('newsTitle').value='';
+ document.getElementById('newsText').value='';
+ renderNews();
+ alert('Новость добавлена');
+}
+renderNews();
+connect();
+</script>
+</body>
+</html>
